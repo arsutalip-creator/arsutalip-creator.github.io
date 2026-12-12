@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2557e8">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Günlük test takibi</title>
+<meta name="claude:search" content="Bir ortaokul öğrencisinin haftalık soru programını ve her gün çözmesi gereken soru sayısını derslere göre gösteren takip uygulaması. Öğrenci çözdüğü soruları büyük düğmelerle işaretler; ilerleme halkası, haftalık program tablosu ve ders bazında haftalık hedef çubukları gelişimi gösterir. Belirlenen saatlerde ekranda hatırlatma çıkar, veli bölümünden gün gün hedefler değiştirilir.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7ff,#0d1430);--card:light-dark(#fff,#18224a);--ink:light-dark(#141b33,#eef2ff);--mute:light-dark(#5b6688,#a9b4dd);--blue:#2557e8;--sun:#ffc93c;--ok:#1fae6b;--line:light-dark(#dfe5f7,#2a3768)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff;padding:20px 0 28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(28px,6vw,42px)}
+.date{opacity:.85;font-weight:700}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;margin-top:18px}
+.ring{width:min(42vw,190px);aspect-ratio:1;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .big{font-size:clamp(34px,8vw,52px)}
+.msg{font-size:clamp(20px,4.4vw,28px);font-family:"Baloo 2",sans-serif;font-weight:800;line-height:1.15}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill{background:rgba(255,255,255,.16);border-radius:99px;padding:6px 14px;font-weight:700;font-size:15px}
+.pill b{color:var(--sun)}
+.gear{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:800}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top"><div><h1>Bugünkü sorularım</h1><div class="date" id="today"></div></div><button class="gear" id="openParent" aria-label="Veli ayarları">Veli</button></div>
+  <div class="hero">
+   <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="11"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#ffc93c" stroke-width="11" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" style="transition:stroke-dashoffset .5s"/></svg><div class="in"><div class="big" id="ringNum">0/0</div><div style="font-weight:700;opacity:.85">soru</div></div></div>
+   <div><div class="msg" id="msg">Hazırlanıyor…</div>
+    <div class="pills"><span class="pill">Seri: <b id="streak">0</b> gün</span><span class="pill">Bu hafta: <b id="wkSum">0</b></span><span class="pill">Hatırlatma: <b id="nextRem">–</b></span><button class="gear" id="send" style="min-height:36px;font-size:15px">Annemle babama gönder</button></div></div>
+  </div>
+ </div>
+</header>
+
+<style>
+main{padding:22px 0 40px}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.sub{background:var(--card);border-radius:20px;padding:16px;border:2px solid var(--line);display:grid;gap:10px}
+.sub.done{border-color:var(--ok)}
+.sub .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sub h2{font-size:24px}
+.sub .c{font-weight:800;color:var(--mute);font-size:20px}
+.sub.done .c{color:var(--ok)}
+.bar{height:12px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c,var(--blue));border-radius:9px;transition:width .4s}
+.ctl{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:8px}
+.minus{background:var(--line);color:var(--ink);font-size:22px;font-weight:800}
+.plus{background:var(--c,var(--blue));color:#fff;font-size:20px;font-weight:800;min-height:56px}
+.sub.done .plus{background:var(--ok)}
+.sec{margin-top:30px}
+.sec h2{font-size:26px;margin-bottom:12px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px}
+.plan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pd{border-radius:14px;padding:8px 4px;text-align:center;background:var(--bg);font-size:13px;font-weight:700;display:grid;gap:4px;align-content:start}
+.pd.now{outline:3px solid var(--sun)}
+.pd .dn{font-family:"Baloo 2",sans-serif;font-size:17px}
+.pd .tg{font-size:20px;font-family:"Baloo 2",sans-serif;font-weight:800}
+.pd .s{border-radius:8px;color:#fff;padding:2px 0;font-size:12px}
+.pd .st{font-size:12px;color:var(--mute)}
+.pd .st.ok{color:var(--ok)}
+.wsub{display:grid;gap:12px}
+.ws .h{display:flex;justify-content:space-between;font-weight:800}
+.ws .h span:last-child{color:var(--mute)}
+.note{color:var(--mute);font-size:14px;margin-top:10px}
+@media(max-width:520px){.pd{font-size:11px}.pd .s{font-size:10px}.pd .tg{font-size:17px}}
+</style>
+<main class="wrap">
+ <div class="subs" id="subs"></div>
+ <section class="sec"><h2>Haftalık program</h2><div class="box"><div class="plan" id="plan"></div></div></section>
+ <section class="sec"><h2>Bu haftanın ders hedefleri</h2><div class="box wsub" id="wsub"></div><p class="note">Kayıtlar bu tablette tutulur. Chrome'da bu sitenin verilerini silerseniz kayıtlar da silinir.</p></section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(8,12,30,.6);display:none;place-items:center;padding:16px;z-index:9}
+.ov.on{display:grid}
+.dlg{background:var(--card);color:var(--ink);border-radius:22px;padding:22px;width:min(100%,540px);max-height:90vh;overflow:auto;display:grid;gap:14px}
+.dlg h2{font-size:28px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:8px;align-items:center}
+.dlg input{width:100%;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--bg);color:var(--ink)}
+.x{background:var(--line);color:var(--ink);font-weight:800}
+.pri{background:var(--blue);color:#fff;font-weight:800;padding:0 18px}
+.sec2{background:var(--line);color:var(--ink);font-weight:800;padding:0 18px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.lbl{font-weight:800;font-size:15px;color:var(--mute)}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tabs button{background:var(--line);color:var(--ink);font-weight:800;font-size:14px;padding:0}
+.tabs button.on{background:var(--blue);color:#fff}
+.times{display:flex;gap:8px;flex-wrap:wrap}
+.times input{width:130px}
+.chk{display:flex;gap:10px;align-items:center}
+.chk input{width:24px!important;min-height:24px!important}
+.alarm .dlg{text-align:center;border:4px solid var(--sun)}
+.alarm .big{font-size:44px;color:var(--blue)}
+</style>
+<div class="ov" id="pinOv"><div class="dlg"><h2>Veli girişi</h2><p style="margin:0">4 haneli veli şifresini girin.</p><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"><div class="btns"><button class="sec2" data-close="pinOv">Vazgeç</button><button class="pri" id="pinOk">Gir</button></div></div></div>
+
+<div class="ov" id="parOv"><div class="dlg">
+ <h2>Haftalık program</h2>
+ <div class="tabs" id="tabs"></div>
+ <div class="lbl" id="dayLbl"></div>
+ <div id="rows" style="display:grid;gap:8px"></div>
+ <button class="sec2" id="addRow">+ Bu güne ders ekle</button>
+ <div class="lbl">Hatırlatma saatleri</div>
+ <div class="times"><input type="time" id="t1"><input type="time" id="t2"><input type="time" id="t3"></div>
+ <div class="lbl">Özetin gideceği e-posta adresleri (virgülle ayırın)</div>
+ <input id="mails" type="email" multiple placeholder="baba@gmail.com, anne@gmail.com" autocomplete="off">
+ <label class="chk"><input type="checkbox" id="noRem"> Bu cihazda hatırlatma gösterme (veli telefonu için)</label>
+ <div class="lbl">Veli şifresi</div>
+ <input id="newPin" inputmode="numeric" maxlength="4" placeholder="Değiştirmek için yeni 4 hane">
+ <div class="btns"><button class="sec2" data-close="parOv">Vazgeç</button><button class="pri" id="save">Kaydet</button></div>
+</div></div>
+
+<div class="ov alarm" id="alarmOv"><div class="dlg"><div class="big">Soru zamanı!</div><p id="alarmTxt" style="font-size:20px;margin:0"></p><button class="pri" data-close="alarmOv" style="min-height:56px;font-size:20px">Tamam, başlıyorum</button></div></div>
+
+<script>
+{
+const COL={'Matematik':'#2557e8','Sosyal Bilgiler':'#e8553d','Türkçe':'#8a4be8','Fen Bilimleri':'#1fae6b'};
+const XCOL=['#f08a00','#0aa3b8','#d63c8a','#5c6b8a'];
+const A=[{n:'Matematik',t:20},{n:'Sosyal Bilgiler',t:20}],B=[{n:'Türkçe',t:15},{n:'Fen Bilimleri',t:15}];
+const DEF={v:2,sched:[B,A,A,B,B,A,B],times:['20:00','',''],pin:'1234'};
+const DAYN=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'],DAYL=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const ORDER=[1,2,3,4,5,6,0];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hmNow=()=>{const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ok2=s=>s&&s.v===2&&Array.isArray(s.sched)&&s.sched.length===7;
+let S=structuredClone(DEF),days={};
+const cS=ls.get('ts_set'),cD=ls.get('ts_days');if(ok2(cS))S=cS;if(cD)days=cD;
+
+const subsAll=()=>{const o=[];S.sched.forEach(d=>d.forEach(s=>{if(!o.includes(s.n))o.push(s.n)}));return o};
+const color=n=>COL[n]||XCOL[subsAll().indexOf(n)%XCOL.length];
+const planOf=d=>S.sched[d.getDay()]||[];
+const goal=d=>planOf(d).reduce((a,s)=>a+(+s.t||0),0);
+const doneOn=d=>{const c=days[key(d)]||{};return planOf(d).reduce((a,s)=>a+Math.min(c[s.n]||0,+s.t||0),0)};
+const rawOn=d=>Object.values(days[key(d)]||{}).reduce((a,b)=>a+(+b||0),0);
+const monday=()=>{const n=new Date();n.setHours(12,0,0,0);n.setDate(n.getDate()-((n.getDay()+6)%7));return n};
+const wkDays=()=>{const m=monday();return Array.from({length:7},(_,i)=>{const q=new Date(m);q.setDate(m.getDate()+i);return q})};
+
+function render(){
+ const now=new Date(),k=key(now),c=days[k]||{},g=goal(now),d=doneOn(now),plan=planOf(now);
+ $('today').textContent=now.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+ $('ringNum').textContent=d+'/'+g;
+ $('arc').style.strokeDashoffset=264*(1-(g?Math.min(d/g,1):1));
+ $('msg').textContent=g===0?'Bugün program yok. Dinlenme günü!':d>=g?'Harika! Bugünkü bütün soruları bitirdin.':d===0?'Bugün '+plan.map(s=>s.n).join(' ve ')+' günü: '+g+' soru. Hadi başlayalım!':(g-d)+' soru kaldı. Çok iyi gidiyorsun!';
+ $('subs').innerHTML=plan.map((s,i)=>{const n=c[s.n]||0,t=+s.t||0,ok=t>0&&n>=t;return `<div class="sub${ok?' done':''}" style="--c:${color(s.n)}"><div class="h"><h2>${esc(s.n)}</h2><span class="c">${n} / ${t}${ok?' ✓':''}</span></div><div class="bar"><i style="width:${t?Math.min(n/t,1)*100:0}%"></i></div><div class="ctl"><button class="minus" data-s="${i}" data-a="-1" aria-label="${esc(s.n)} bir eksilt">−1</button><button class="plus" data-s="${i}" data-a="1">+1</button><button class="plus" data-s="${i}" data-a="5">+5</button><button class="plus" data-s="${i}" data-a="10">+10</button></div></div>`}).join('');
+ let st=0;const x=new Date(now);if(doneOn(x)<goal(x))x.setDate(x.getDate()-1);
+ for(let i=0;i<400;i++){const gg=goal(x);if(gg>0){if(doneOn(x)>=gg)st++;else break}x.setDate(x.getDate()-1)}
+ $('streak').textContent=st;
+ const W=wkDays();
+ $('plan').innerHTML=W.map(q=>{const p=planOf(q),gg=goal(q),dn=doneOn(q),past=key(q)<k,isNow=key(q)===k;const stt=gg===0?'':dn>=gg?'<div class="st ok">Tamam ✓</div>':(past||isNow)?`<div class="st">${dn}/${gg}</div>`:'';return `<div class="pd${isNow?' now':''}"><div class="dn">${DAYN[q.getDay()]}</div><div class="tg">${gg}</div>${p.map(s=>`<div class="s" style="background:${color(s.n)}">${esc(s.n.split(' ')[0])} ${+s.t||0}</div>`).join('')}${stt}</div>`}).join('');
+ const tot={},tgt={};W.forEach(q=>{const cc=days[key(q)]||{};planOf(q).forEach(s=>tgt[s.n]=(tgt[s.n]||0)+(+s.t||0));Object.entries(cc).forEach(([n,v])=>tot[n]=(tot[n]||0)+(+v||0))});
+ $('wkSum').textContent=W.reduce((a,q)=>a+rawOn(q),0)+' / '+W.reduce((a,q)=>a+goal(q),0);
+ $('wsub').innerHTML=Object.keys(tgt).map(n=>{const v=tot[n]||0,t=tgt[n];return `<div class="ws" style="--c:${color(n)}"><div class="h"><span>${esc(n)}</span><span>${v} / ${t}</span></div><div class="bar"><i style="width:${t?Math.min(v/t,1)*100:0}%"></i></div></div>`}).join('');
+ $('nextRem').textContent=nextTime()||'yok';
+}
+function nextTime(){const hm=hmNow(),t=S.times.filter(Boolean).sort();return t.find(x=>x>hm)||(t[0]?t[0]+' (yarın)':'')}
+
+function saveDay(k){ls.set('ts_days',days)}
+function saveSet(){ls.set('ts_set',S)}
+
+let draft=null,dsel=1;
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.s!=null){const now=new Date(),k=key(now),s=planOf(now)[+b.dataset.s],before=doneOn(now);days[k]={...(days[k]||{})};days[k][s.n]=Math.max(0,(days[k][s.n]||0)+(+b.dataset.a));render();saveDay(k);if(before<goal(now)&&doneOn(now)>=goal(now))chime(true);return}
+ if(b.dataset.close)$(b.dataset.close).classList.remove('on');
+ if(b.dataset.del!=null){syncRows();draft[dsel].splice(+b.dataset.del,1);drawRows()}
+ if(b.dataset.tab!=null){syncRows();dsel=+b.dataset.tab;drawRows()}
+});
+$('openParent').onclick=()=>{$('pin').value='';$('pin').placeholder='';$('pinOv').classList.add('on');$('pin').focus()};
+$('pinOk').onclick=()=>{if($('pin').value===(S.pin||'1234')){$('pinOv').classList.remove('on');openPar()}else{$('pin').value='';$('pin').placeholder='Şifre yanlış'}};
+$('pin').onkeydown=e=>{if(e.key==='Enter')$('pinOk').click()};
+function drawRows(){
+ $('tabs').innerHTML=ORDER.map(i=>`<button data-tab="${i}" class="${i===dsel?'on':''}">${DAYN[i]}</button>`).join('');
+ const sum=draft[dsel].reduce((a,s)=>a+(+s.t||0),0);
+ $('dayLbl').textContent=DAYL[dsel]+': toplam '+sum+' soru';
+ $('rows').innerHTML=draft[dsel].map((s,i)=>`<div class="row"><input value="${esc(s.n)}" placeholder="Ders adı" aria-label="Ders adı"><input type="number" min="0" max="200" value="${+s.t||0}" aria-label="Soru sayısı"><button class="x" data-del="${i}" aria-label="Dersi sil">×</button></div>`).join('');
+}
+function syncRows(){draft[dsel]=[...$('rows').querySelectorAll('.row')].map(r=>{const [a,b]=r.querySelectorAll('input');return{n:a.value.trim(),t:Math.max(0,Math.min(200,parseInt(b.value)||0))}})}
+$('rows').addEventListener('input',()=>{syncRows();const sum=draft[dsel].reduce((a,s)=>a+(+s.t||0),0);$('dayLbl').textContent=DAYL[dsel]+': toplam '+sum+' soru'});
+function openPar(){draft=structuredClone(S.sched);dsel=new Date().getDay();drawRows();['t1','t2','t3'].forEach((id,i)=>$(id).value=S.times[i]||'');$('noRem').checked=!!ls.get('ts_noRem');$('mails').value=S.mails||'';$('newPin').value='';$('parOv').classList.add('on')}
+$('addRow').onclick=()=>{syncRows();draft[dsel].push({n:'',t:10});drawRows()};
+$('save').onclick=()=>{
+ syncRows();
+ S={...S,v:2,sched:draft.map(d=>d.filter(s=>s.n)),times:['t1','t2','t3'].map(id=>$(id).value),mails:$('mails').value.split(/[,; ]+/).filter(x=>/@/.test(x)).join(',')};
+ if(/^\d{4}$/.test($('newPin').value))S.pin=$('newPin').value;
+ ls.set('ts_noRem',$('noRem').checked);
+ saveSet();$('parOv').classList.remove('on');render();
+};
+
+let actx=null;
+function chime(happy){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();(happy?[523,659,784,1047]:[880,660,880,660]).forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*.18;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.start(t);o.stop(t+.17)})}catch(e){}}
+const addMin=(t,m)=>{const [h,mm]=t.split(':').map(Number);const v=Math.min(h*60+mm+m,1439);return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')};
+function checkRem(){
+ render();if(ls.get('ts_noRem'))return;
+ const n=new Date(),k=key(n),hm=hmNow(),fired=ls.get('ts_fired')||{};
+ for(const t of S.times.filter(Boolean)){const id=k+' '+t;if(hm>=t&&hm<addMin(t,60)&&!fired[id]){fired[id]=1;ls.set('ts_fired',fired);const left=goal(n)-doneOn(n);if(left>0){$('alarmTxt').textContent=left+' sorun kaldı ('+planOf(n).map(s=>s.n).join(', ')+'). Hadi bitirelim!';$('alarmOv').classList.add('on');chime(false)}}}
+}
+
+$('send').onclick=()=>{
+ const n=new Date(),c=days[key(n)]||{},W=wkDays();
+ const today=planOf(n).map(s=>s.n+' '+(c[s.n]||0)+'/'+(+s.t||0)).join(', ')||'program yok';
+ const wk=W.reduce((a,q)=>a+rawOn(q),0)+'/'+W.reduce((a,q)=>a+goal(q),0);
+ const t='Soru takibi - '+n.toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'})+'\nBugün: '+today+'\nBu hafta: '+wk+' soru\nSeri: '+$('streak').textContent+' gün';
+ const sub='Soru takibi: bugün '+doneOn(n)+'/'+goal(n);
+ location.href='mailto:'+(S.mails||'')+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(t);
+};
+render();setInterval(checkRem,30000);setTimeout(checkRem,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRem()});
+
+
+}
+</script>
+</body>
+</html>
