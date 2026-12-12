@@ -39,6 +39,8 @@ header{background:var(--blue);color:#fff;padding:20px 0 28px}
 .pill{background:rgba(255,255,255,.16);border-radius:99px;padding:6px 14px;font-weight:700;font-size:15px}
 .pill b{color:var(--sun)}
 .gear{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:800}
+#send:not(:disabled){background:var(--sun);color:#141b33}
+#send:disabled{opacity:.6;cursor:not-allowed}
 </style>
 <header>
  <div class="wrap">
@@ -173,6 +175,7 @@ function render(){
  $('wkSum').textContent=W.reduce((a,q)=>a+rawOn(q),0)+' / '+W.reduce((a,q)=>a+goal(q),0);
  $('wsub').innerHTML=Object.keys(tgt).map(n=>{const v=tot[n]||0,t=tgt[n];return `<div class="ws" style="--c:${color(n)}"><div class="h"><span>${esc(n)}</span><span>${v} / ${t}</span></div><div class="bar"><i style="width:${t?Math.min(v/t,1)*100:0}%"></i></div></div>`}).join('');
  $('nextRem').textContent=nextTime()||'yok';
+ const lock=g>0&&d<g;$('send').disabled=lock;$('send').textContent=lock?'Hedefi bitirince annene babana gönderebilirsin':'Annemle babama gönder';
 }
 function nextTime(){const hm=hmNow(),t=S.times.filter(Boolean).sort();return t.find(x=>x>hm)||(t[0]?t[0]+' (yarın)':'')}
 
@@ -218,6 +221,7 @@ function checkRem(){
 }
 
 $('send').onclick=()=>{
+ const n0=new Date();if(goal(n0)>0&&doneOn(n0)<goal(n0))return;
  const n=new Date(),c=days[key(n)]||{},W=wkDays();
  const today=planOf(n).map(s=>s.n+' '+(c[s.n]||0)+'/'+(+s.t||0)).join(', ')||'program yok';
  const wk=W.reduce((a,q)=>a+rawOn(q),0)+'/'+W.reduce((a,q)=>a+goal(q),0);
